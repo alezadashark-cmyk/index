@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YKZA SHOP</title>
+    <style>
+        /* Reseteo y Estilos Base para Móvil[cite: 1] */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+        body { background-color: #f8f9fa; color: #333; }
+
+        /* Header Adaptable */
+        .header { 
+            padding: 15px; 
+            background: #fff; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            border-bottom: 1px solid #ddd;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .logo { font-size: 22px; font-weight: bold; }
+        .logo span { color: #378ADD; }
+        
+        /* Contenedor de Búsqueda y Carrito */
+        .header-right { display: flex; gap: 10px; align-items: center; }
+        input#search { 
+            padding: 8px; 
+            border: 1px solid #ccc; 
+            border-radius: 20px; 
+            width: 120px; 
+            font-size: 14px;
+        }
+
+        .cart-btn {
+            background: none;
+            border: 1px solid #ddd;
+            padding: 8px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            position: relative;
+            font-size: 14px;
+        }
+        .cart-bubble {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #378ADD;
+            color: #fff;
+            font-size: 10px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Grid de Productos Optimizado para Celular[cite: 1] */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* 2 columnas en móvil */
+            gap: 12px;
+            padding: 15px;
+        }
+        @media (min-width: 768px) {
+            .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #eee;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .card-img {
+            width: 100%;
+            aspect-ratio: 1/1;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card-img img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .card-body { padding: 10px; flex-grow: 1; display: flex; flex-direction: column; }
+        .card-name { font-size: 14px; font-weight: 600; margin-bottom: 5px; min-height: 36px; }
+        .price { color: #378ADD; font-weight: bold; font-size: 16px; margin-bottom: 10px; }
+        
+        .add-btn {
+            width: 100%;
+            padding: 10px;
+            background: #378ADD;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Modales[cite: 1] */
+        .overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 100;
+            justify-content: center;
+            align-items: flex-end;
+        }
+        .overlay.open { display: flex; }
+        .drawer {
+            background: #fff;
+            width: 100%;
+            max-width: 500px;
+            border-radius: 20px 20px 0 0;
+            padding: 20px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .close-btn { float: right; font-size: 24px; border: none; background: none; }
+        
+        .checkout-btn, .send-wa-btn {
+            width: 100%;
+            padding: 15px;
+            background: #25D366;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            margin-top: 15px;
+            cursor: pointer;
+        }
+
+        .pay-options { display: flex; gap: 10px; margin: 15px 0; }
+        .pay-opt { 
+            flex: 1; 
+            padding: 12px; 
+            border: 1px solid #ddd; 
+            border-radius: 10px; 
+            text-align: center; 
+            font-size: 13px;
+        }
+        .pay-opt.selected { background: #E6F1FB; border-color: #378ADD; color: #0C447C; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="logo">YKZA <span>SHOP</span></div>
+    <div class="header-right">
+        <input type="text" id="search" placeholder="Buscar..." oninput="render()">
+        <button class="cart-btn" onclick="openCart()">
+            🛒 <span class="cart-bubble" id="cart-bubble">0</span>
+        </button>
+    </div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<!-- Carrito[cite: 1] -->
+<div class="overlay" id="cart-overlay">
+    <div class="drawer">
+        <button class="close-btn" onclick="closeCart()">×</button>
+        <h3>Tu Pedido</h3>
+        <div id="cart-items" style="margin-top: 20px;"></div>
+        <div id="cart-total" style="font-weight: bold; font-size: 18px; margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px;"></div>
+        <button class="checkout-btn" onclick="openInstr()">Continuar con el pago</button>
+    </div>
+</div>
+
+<!-- Instrucciones de Pago[cite: 1] -->
+<div class="overlay" id="instr-overlay" style="align-items: center;">
+    <div class="drawer" style="border-radius: 20px; width: 90%; align-self: center;">
+        <button class="close-btn" onclick="closeInstr()">×</button>
+        <h3>¿Cómo pagar?</h3>
+        <p style="font-size: 14px; margin: 15px 0;">1. Toma una captura de esta pantalla.[cite: 1]</p>
+        <p style="font-size: 14px; margin: 15px 0;">2. Selecciona tu forma de pago abajo.[cite: 1]</p>
+        
+        <div class="pay-options">
+            <div class="pay-opt" id="opt-efectivo" onclick="selectPay('efectivo')">💵 Efectivo[cite: 1]</div>
+            <div class="pay-opt" id="opt-transferencia" onclick="selectPay('transferencia')">🏦 Transferencia[cite: 1]</div>
+        </div>
+
+        <button class="send-wa-btn" onclick="sendWA()">Enviar por WhatsApp[cite: 1]</button>
+    </div>
+</div>
+
+<script>
+    const products = [
+        {
+            id: 1, 
+            name: "Kik Kalibloom Zombie Blend", 
+            price: 1000, 
+            img: "https://i.postimg.cc/SNSsZssB/Kik-Kalibloom-4-2-G-Zombie-Blend-Pluma-de-Wax-600x600.webp"
+        }
+    ];
+
+    let cart = {};
+    let selectedPay = "";
+
+    function render() {
+        const query = document.getElementById('search').value.toLowerCase();
+        const grid = document.getElementById('grid');
+        const filtered = products.filter(p => p.name.toLowerCase().includes(query));
+
+        grid.innerHTML = filtered.map(p => `
+            <div class="card">
+                <div class="card-img"><img src="${p.img}" alt="${p.name}"></div>
+                <div class="card-body">
+                    <div class="card-name">${p.name}</div>
+                    <div class="price">$${p.price.toLocaleString()} MXN</div>
+                    <button class="add-btn" onclick="addToCart(${p.id})">Agregar</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function addToCart(id) {
+        cart[id] = (cart[id] || 0) + 1;
+        updateBubble();
+    }
+
+    function updateBubble() {
+        const total = Object.values(cart).reduce((a, b) => a + b, 0);
+        const bubble = document.getElementById('cart-bubble');
+        bubble.textContent = total;
+        bubble.style.display = total > 0 ? 'flex' : 'none';
+    }
+
+    function openCart() { 
+        document.getElementById('cart-overlay').classList.add('open'); 
+        renderCartItems();
+    }
+    function closeCart() { document.getElementById('cart-overlay').classList.remove('open'); }
+    
+    function openInstr() { 
+        if(Object.keys(cart).length === 0) return alert("El carrito está vacío");
+        closeCart(); 
+        document.getElementById('instr-overlay').classList.add('open'); 
+    }
+    function closeInstr() { document.getElementById('instr-overlay').classList.remove('open'); }
+
+    function renderCartItems() {
+        const container = document.getElementById('cart-items');
+        const totalDiv = document.getElementById('cart-total');
+        let total = 0;
+
+        container.innerHTML = Object.keys(cart).map(id => {
+            const p = products.find(x => x.id == id);
+            total += p.price * cart[id];
+            return `<div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:14px;">
+                <span>${p.name} (x${cart[id]})</span>
+                <span>$${(p.price * cart[id]).toLocaleString()}</span>
+            </div>`;
+        }).join('');
+
+        totalDiv.innerHTML = `<span>Total:</span> <span>$${total.toLocaleString()} MXN</span>`;
+    }
+
+    function selectPay(opt) {
+        selectedPay = opt;
+        document.getElementById('opt-efectivo').classList.toggle('selected', opt === 'efectivo');
+        document.getElementById('opt-transferencia').classList.toggle('selected', opt === 'transferencia');
+    }
+
+    /* ENVÍO DIRECTO AL NÚMERO +52 472 374 6052[cite: 1] */
+    function sendWA() {
+        const items = Object.keys(cart).map(id => {
+            const p = products.find(x => x.id == id);
+            return `• ${p.name} x${cart[id]} ($${(p.price * cart[id]).toLocaleString()})`;
+        });
+        
+        let total = Object.keys(cart).reduce((s, id) => s + (products.find(x => x.id == id).price * cart[id]), 0);
+        let pago = selectedPay ? `\nMétodo de pago: ${selectedPay === 'efectivo' ? 'Efectivo' : 'Transferencia'}` : "";
+        
+        let msg = `¡Hola! Quiero hacer un pedido: 🛒\n\n${items.join('\n')}\n\nTotal: $${total.toLocaleString()} MXN${pago}`;
+        
+        window.open(`https://wa.me/524723746052?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    // Renderizado inicial
+    render();
+</script>
+
+</body>
+</html>
